@@ -15,6 +15,7 @@
 | 方案只处理表面症状，补丁越加越多 | 用背景、目的和限制定位问题，说明方案的作用点与可验证机制 | 优先解决关键缺口，区分止损与原因修复 |
 | 发现相关缺陷后不断扩大范围 | 新阻塞必须对应用户确认的验收；连续出现关联问题时复核累计范围 | 避免把“有关联”自动升级成“本轮必须解决” |
 | Agent 自己改大 design，又按新 plan 执行 | 用户确认的目标和决定才是范围依据，自行改文档不构成授权 | 防止文档看似一致，目标却已经被替换 |
+| 多轮回补后 design 变成又长又散的执行记录 | design 只保存当前决策；plan 结论回补既有章节并替换旧描述，过程细节留在证据 | 保持文档可读，减少重复和前后矛盾 |
 | 子会话说完成，主区却不可用 | 主会话检查真实差量、证据与必要整合验收，再统一回写 | 区分局部通过、主区通过与用户目标达成 |
 | 小修复也被要求填写大量文档 | 小改动直接修改和验证，只更新实际受影响记录 | 保持日常开发的轻量路径 |
 
@@ -243,12 +244,12 @@ Spec Kit 的 `clarify`、`checklist`、`analyze` 提供澄清和质量检查，�
 | [计划 Skill](fucxxx-codex-spec-plan/SKILL.md) | 可交接任务、接口与验收自查 |
 | [接入 Skill](fucxxx-codex-spec-init/SKILL.md) | 正式采用、AGENTS.md 合并、按需初始化与接入检查 |
 | [SKILL.md](fucxxx-codex-spec/SKILL.md) | Agent 入口、分流与共同底线（各能力按条目名引用） |
-| [设计与计划](fucxxx-codex-spec/references/design-and-plan.md) | MVP、未知验证、计划和范围依据 |
+| [设计与计划](fucxxx-codex-spec/references/design-and-plan.md) | 决策快照写法、回补语义检查、MVP、未知验证、计划和范围依据 |
 | [执行与恢复](fucxxx-codex-spec/references/execution.md) | 项目接入路由、恢复、主子协作与执行 |
 | [复核与收口](fucxxx-codex-spec/references/closeout.md) | 复核返工、回写收口、提交范围与方法来源 |
-| [总设计模板](fucxxx-codex-spec/assets/master-design.template.md) | 整体目标与 MVP 关系 |
-| [MVP 模板](fucxxx-codex-spec/assets/mvp-design.template.md) | 当前交付、接口、验收及结论 |
-| [Plan 模板](fucxxx-codex-spec/assets/plan.template.md) | 验证／实施安排和执行结果 |
+| [总设计模板](fucxxx-codex-spec/assets/master-design.template.md) | 当前整体决策、目标与 MVP 关系 |
+| [MVP 模板](fucxxx-codex-spec/assets/mvp-design.template.md) | 当前交付、接口、验收状态及证据去向 |
+| [Plan 模板](fucxxx-codex-spec/assets/plan.template.md) | 验证／实施安排、设计回补去向和执行结果 |
 | [Handoff 模板](fucxxx-codex-spec/assets/handoff.template.md) | 当前状态与恢复入口 |
 | [v0.4 设计草稿](fucxxx-codex-spec-skill-design-draft.md) | 历史设计依据；后续规则以当前 Skill 包为准 |
 | [验证记录](validation/skill-package-v0.4.md) | 各版本的样例结果、证据和未验证范围 |
