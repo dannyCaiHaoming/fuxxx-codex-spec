@@ -4,7 +4,7 @@
 
 适用于前后端产品、Agent、内部工具和日常维护。尤其适合开发跨多个会话、需要子 Agent 协作，或者容易出现“修一个问题，顺手把整个架构做大”的项目。
 
-**当前提供日常主入口，以及接入、设计、计划三个阶段 Skill；共用两份参考和四份模板。** 方法以 Markdown 为主，没有额外 CLI、调度器或强制执行 Hook。它能约束 Agent 应如何决策，但不能保证模型永不漏读、误判或偏离目标。
+**当前提供日常主入口，以及接入、设计、计划三个阶段 Skill；共用四份参考和四份模板。** 方法以 Markdown 为主，可选用项目索引与检查工具。它能约束 Agent 应如何决策，但不能保证模型永不漏读、误判或偏离目标。
 
 ## 为什么使用
 
@@ -19,7 +19,7 @@
 | 子会话说完成，主区却不可用 | 主会话检查真实差量、证据与必要整合验收，再统一回写 | 区分局部通过、主区通过与用户目标达成 |
 | 小修复也被要求填写大量文档 | 小改动直接修改和验证，只更新实际受影响记录 | 保持日常开发的轻量路径 |
 
-以上是设计意图和有限样例支持的收益，不是节省时间、成本或提高成功率的量化承诺。实际验证范围见[验证记录](validation/skill-package-v0.4.md)。
+以上是设计意图和有限样例支持的收益，不是节省时间、成本或提高成功率的量化承诺。当前版本的用法见[业务资料管理](#050-的业务资料管理)，实际验证范围见[验证记录](validation/skill-package-v0.4.md)。
 
 ## 快速使用
 
@@ -160,8 +160,11 @@ flowchart TD
 ├── AGENTS.md                     # 稳定入口与读取要求
 └── fucxxx-codex-spec/
     ├── design.md                 # 总目标、架构、MVP 关系和能力摘要
-    ├── designs/                  # 各 MVP 的接口、验收和最终结论
+    ├── designs/                  # 按能力复用的接口、验收和最终结论
     ├── plans/                    # 当前验证或实施安排及临时结果
+    ├── catalog/                  # 可选生成导航，入口为 index.md
+    ├── archive/                  # 按需存放正式退出的规格
+    ├── handoffs/                 # 按需独立维护的并行工作流
     ├── evidence/                 # 必要证据，也可以复用已有测试与报告
     └── handoff.md                # 当前焦点、活动工作、阻塞和下一步
 ```
@@ -174,6 +177,49 @@ flowchart TD
 
 commit、push、发布分别服从用户授权；明确“不提交”时保留本地。归档聊天、结束内部 Agent 和删除工作区是不同操作，宿主不支持时如实记录；工作区含唯一成果时不能清理。
 
+## 0.5.0 的业务资料管理
+
+一项能力可以经历多次交付。例如订单导出先支持 CSV，后来增加筛选和 Excel，仍在同一份子设计维护现行契约。小修复照常走轻量路径。新资料采用格式 1，旧项目按修改范围逐份补充已知信息。具体字段、时间和拆分原则见[能力规格与导航](fucxxx-codex-spec/references/specs.md)。
+
+```yaml
+---
+spec_schema_version: 1
+id: orders-export
+title: 订单导出
+domain: orders
+status: active
+created_at: "2026-11-01T09:30:00+09:00"
+updated_at: "2026-12-26T14:20:00+09:00"
+depends_on: [auth-tenant]
+code_refs: [src/orders/export.py]
+test_refs: [tests/test_export.py]
+implementation: integrated
+verification: recheck
+---
+```
+
+示例依赖项目已有的 `auth-tenant`。变更契约后，保留各项旧证据的适用范围，重新核验后再更新完整范围的核验时间。多条工作流需要独立恢复时，参考[工作流交接](fucxxx-codex-spec/references/execution.md#工作流交接)。
+
+### 可选的项目工具
+
+[tools/spec.py](tools/spec.py) 留在源码仓库，四个 Skill 可单独使用。工具需要 Python 3.10+ 和 PyYAML 6，可在虚拟环境运行 `python -m pip install "PyYAML>=6,<7"`。以下命令在本仓库运行，项目路径指向业务项目。默认资料根是该项目内的 `fucxxx-codex-spec/`，其他位置在子命令前加 `--root docs` 等参数。
+
+```bash
+python3 -I tools/spec.py --project /path/to/shop status
+python3 -I tools/spec.py --project /path/to/shop list --domain orders --status active --query 导出
+python3 -I tools/spec.py --project /path/to/shop impact auth-tenant
+python3 -I tools/spec.py --project /path/to/shop impact --file src/orders/export.py
+python3 -I tools/spec.py --project /path/to/shop stale --days 90 --verified
+python3 -I tools/spec.py --project /path/to/shop check --changed src/orders/export.py
+python3 -I tools/spec.py --project /path/to/shop index
+python3 -I tools/spec.py --project /path/to/shop check --require-index
+```
+
+- `list` 和 `stale` 输出 ID、领域、标题、规格状态、更新时间、核验时间和路径。默认跳过历史，`list --status all` 包含退出项。旧文件以路径定位，未知日期以横线显示。`stale` 默认按更新时间筛选，也列出缺少相应日期的项。
+- `impact` 根据已登记的代码、测试和依赖关系，反查直接与间接影响以及相关计划和工作流。实际接口和覆盖范围仍须核对，`check --changed` 接受多个重复参数给出复验提示。
+- 只有 `index` 写入资料根的 `catalog/`。每次扫描文件头，按内容差异更新总览与领域页，清理已无条目的原生成页。遇到手写或人工改动的同名文件会停止。把 `catalog/index.md` 链接到已有入口即可。中断后可重跑，多个分支整合后由协调者统一再生。
+- 业务项目的 CI 可运行 `check --require-index` 校验已提交导航。手工导航项目只用 `check`。重复 ID、错误引用、替代循环、格式错误和索引漂移返回失败。旧格式、缺失时间、同领域同名和路径缺失等给出警告，`--strict` 可将警告视为失败。工具只检查结构化资料，正文、跨会话冲突与真实行为由主会话核对。
+
 ## 与 OpenSpec、Spec Kit 的区别
 
 对比日期：**2026-10-25**。下表依据当前官方文档与本仓库实现，比较默认组织方式和侧重点，不代表其他工具无法通过配置实现相似规则，也不是效果排名。
@@ -182,7 +228,7 @@ commit、push、发布分别服从用户授权；明确“不提交”时保留�
 | --- | --- | --- | --- |
 | 主要组织单位 | 总设计下的当前 MVP 与会话推进状态 | 变更 change 与系统行为规格 | feature 的需求、技术计划与任务 |
 | 典型材料 | 总／子 design、临时 plan、handoff | proposal、delta specs、design、tasks | constitution、spec、plan、tasks |
-| 使用入口 | 日常主 Skill 路由到本地 init／design／plan，执行与收口用两份参考 | CLI 初始化及对应 Agent 命令／Skills | Specify CLI 初始化及一组流程命令／Skills |
+| 使用入口 | 日常主 Skill 路由到本地 init／design／plan，执行与收口分别按对应参考处理 | CLI 初始化及对应 Agent 命令／Skills | Specify CLI 初始化及一组流程命令／Skills |
 | 典型推进 | 明确目标 → 必要设计与计划 → 执行复核 → 回写与收口 | propose → apply → 规格同步与 archive，可先 explore | specify → plan → tasks → implement → converge |
 | 本项目特别强调 | 用户授权依据、累计范围、主子写入归属、恢复停点 | 主规格与增量规格之间的变更表达和归档 | 需求、计划、任务之间的结构化衔接与一致性分析 |
 | 结束材料 | 有效结论回写后移除结束 plan，保留长期设计与证据 | 同步主规格并归档 change 目录 | converge 对照材料检查实现，发现缺口时追加任务 |
@@ -220,11 +266,15 @@ Spec Kit 的 `clarify`、`checklist`、`analyze` 提供澄清和质量检查，�
 
 ## 当前验证与限制
 
+0.5.0 的隔离样例、宿主版本、工具测试和限制见[本轮验证](validation/v0.5/results.md)。本仓库 CI 运行包结构检查和 `python3 -I validation/v0.5/check.py -v`。历史版本证据按各自的包清单核对。
+
+### 过往版本
+
 已做隔离行为样例，覆盖连续推进、审阅停点、契约变更、共享目录归属、计划目标偏移、连续关联审查，以及两份文档同时被扩大后的纠正。保留了真实代码、测试输出与相关快照，见[验证记录](validation/skill-package-v0.4.md)。
 
 2026-10-27 的独立样例进一步覆盖了问题作用点：上游可控时修复重复接收，上游不可修改且目标允许止损时仅修正列表展示。父会话复跑了原始失败及修复后测试；这些小型本地样例不证明复杂因果诊断或长任务稳定性。
 
-接入拆分已用独立样例验证临时使用、正式接入、同会话重复接入、接入后继续设计并停在审阅点，以及主入口不可用时继续独立小任务。宿主自动发现、跨安装位置查找、跨会话重复接入及接入后完整开发仍未验证。具体输入、产物与限制见验证记录。
+接入拆分已用独立样例验证临时使用、正式接入、同会话重复接入、接入后继续设计并停在审阅点，以及主入口不可用时继续独立小任务。该轮未测宿主发现与跨位置查找，后续结果见版本索引。具体输入、产物与限制见验证记录。
 
 本地设计／计划能力已验证只设计、只计划和授权完整交付三个边界。首轮计划样例将自身当作子会话而把 handoff 交回主会话，另用明确模拟主会话的新上下文补测，生成了恢复入口。实测只提供本地四个包，未要求外部 Superpowers；读取隔离依靠任务约束，尚非宿主强制隔离或自动发现验证。
 
@@ -232,9 +282,9 @@ Spec Kit 的 `clarify`、`checklist`、`analyze` 提供澄清和质量检查，�
 
 2026-10-28 补入的包根／阶段能力入口登记与固定查找顺序，只做了链接、围栏、YAML、空白和表述一致性的静态检查，未运行新的行为样例；「装到非相邻位置后能否按登记解析到四个能力」仍未获行为证据。
 
-同日把散在六份文件中的共同底线收敛到主入口「共同底线」一节，其余文件改为按条目名引用，并把关键处的否定句改为正向指令。这次改写触及全部六份规则文件，同样只有静态检查与逐句覆盖核对；**此前各轮的行为样例只证明它们各自记录的旧版本**，不能直接视为本版本的行为证据。
+同日把散在六份文件中的共同底线收敛到主入口「共同底线」一节，其余文件改为按条目名引用，并把关键处的否定句改为正向指令。该轮仅做静态检查与逐句覆盖核对。
 
-这些是有限样例，不是长期稳定性证明。宿主自动发现／加载、真实上下文压缩和跨项目长期效果尚未完成验证。共享协作测试曾遇到子协调者没有派发工具，由上层代发后继续验证；不能据此宣称任意宿主都能自主调度和清理子会话。
+这些是有限样例，不是长期稳定性证明。真实上下文压缩和跨项目长期效果尚待验证。共享协作测试曾遇到子协调者没有派发工具，由上层代发后继续验证；不能据此宣称任意宿主都能自主调度和清理子会话。
 
 ## 仓库导航
 
@@ -244,6 +294,7 @@ Spec Kit 的 `clarify`、`checklist`、`analyze` 提供澄清和质量检查，�
 | [计划 Skill](fucxxx-codex-spec-plan/SKILL.md) | 可交接任务、接口与验收自查 |
 | [接入 Skill](fucxxx-codex-spec-init/SKILL.md) | 正式采用、AGENTS.md 合并、按需初始化与接入检查 |
 | [SKILL.md](fucxxx-codex-spec/SKILL.md) | Agent 入口、分流与共同底线（各能力按条目名引用） |
+| [能力规格与导航](fucxxx-codex-spec/references/specs.md) | 复用与拆分、文件头与时间、生命周期和按领域选读 |
 | [设计与计划](fucxxx-codex-spec/references/design-and-plan.md) | 决策快照写法、回补语义检查、MVP、未知验证、计划和范围依据 |
 | [执行与恢复](fucxxx-codex-spec/references/execution.md) | 项目接入路由、恢复、主子协作与执行 |
 | [复核与收口](fucxxx-codex-spec/references/closeout.md) | 复核返工、回写收口、提交范围与方法来源 |

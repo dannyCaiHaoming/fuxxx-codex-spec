@@ -1,3 +1,11 @@
+---
+spec_schema_version: 1
+spec_ids: []
+# completed_at: "<交付完成时间>"
+created_at: "<带时区的创建时间>"
+updated_at: "<带时区的更新时间>"
+---
+
 # MVP <编号>：<验证问题／实施能力> plan
 
 类型：<验证／实现／必要的修复>
