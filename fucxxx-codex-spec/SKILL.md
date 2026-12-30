@@ -5,7 +5,7 @@ description: 用于用户要求采用 fucxxx-codex-spec，或在已采用该范�
 
 # fucxxx-codex-spec
 
-Skill 版本 0.5.0 · 业务资料格式 1
+Skill 版本 v0.6 · 业务资料格式 1
 
 以当前交付目标为准：总 design 提取 MVP，plan 安排必要工作，执行证据经复核回补设计。项目文件用于恢复；判断以真实代码、运行状态和验证结果为准。
 

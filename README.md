@@ -1,4 +1,4 @@
-# fucxxx-codex-spec
+# fucxxx-codex-spec v0.6
 
 一套用于 AI 辅助开发的 Codex Skill：从总设计选出当前 MVP，完成必要计划、实施和验收，再把实际结果回写设计，为下次会话留下可靠入口。
 
@@ -20,29 +20,62 @@
 | 小修复也被要求填写大量文档 | 小改动直接修改和验证，只更新实际受影响记录 | 保持日常开发的轻量路径 |
 | 修一个显示错误却要搭测试框架、层层校验 | 先查真实输入路径和现有用例能发现什么，再决定在哪里补防护或回归 | 减少重复检查，保留必要的错误处理 |
 
-以上是设计意图和有限样例支持的收益，不是节省时间、成本或提高成功率的量化承诺。当前版本的用法见[业务资料管理](#050-的业务资料管理)，实际验证范围见[验证记录](validation/skill-package-v0.4.md)。
+以上是设计意图和有限样例支持的收益，不是节省时间、成本或提高成功率的量化承诺。当前版本的用法见[业务资料管理](#业务资料管理)，实际验证范围见[验证记录](validation/skill-package-v0.4.md)。
 
 ## 快速使用
 
 ### 1. 安装到宿主
 
-只安装四个能力目录：`fucxxx-codex-spec/`、`fucxxx-codex-spec-init/`、`fucxxx-codex-spec-design/`、`fucxxx-codex-spec-plan/`。不要把整个仓库及验证样例当作 Skill 安装。用仓库里的脚本安装，四个目录会装进同一个 skills 目录：
+在本仓库根目录运行以下命令。脚本把主入口 `fucxxx-codex-spec` 和三个阶段能力 `fucxxx-codex-spec-init`、`fucxxx-codex-spec-design`、`fucxxx-codex-spec-plan` 放在同一个 skills 目录下，并核对包清单哈希。下表每行可单独使用，按实际宿主选择一种安装方式。
+
+| 宿主 | 用户级安装命令 | 在会话中调用 |
+| --- | --- | --- |
+| Codex | `python3 -I tools/install.py --host codex` | `$fucxxx-codex-spec` |
+| Claude Code | `python3 -I tools/install.py --host claude` | `/fucxxx-codex-spec` |
+| OpenCode | `python3 -I tools/install.py --host opencode` | 在请求中写“请使用 fucxxx-codex-spec 审阅当前设计” |
+| Google Antigravity（App、CLI、IDE） | `python3 -I tools/install.py --dest "$HOME/.gemini/config/skills"` | `/fucxxx-codex-spec` |
+| Pi（Pi Coding Agent） | `python3 -I tools/install.py --dest "$HOME/.pi/agent/skills"` | `/skill:fucxxx-codex-spec` |
+
+Codex 默认装到 `${CODEX_HOME:-~/.codex}/skills/`，Claude Code 装到 `~/.claude/skills/`，OpenCode 装到 `~/.config/opencode/skills/`。同时使用 Codex 和 Claude Code 时可一次执行 `python3 -I tools/install.py --host codex --host claude`。OpenCode 也会查找 Claude Code 的用户级目录，已有该副本时可直接复用。脚本会拒绝同时指定 Claude Code 和 OpenCode 的用户级安装。
+
+#### 只在一个业务项目中使用
+
+将下面的 `/path/to/shop` 换成业务项目根目录。**OpenCode、Antigravity 和 Pi 可共用同一份项目级安装**，在该项目里使用多个宿主时只需运行一次。
 
 ```bash
-python3 -I tools/install.py --host codex --host claude
+python3 -I tools/install.py --dest "/path/to/shop/.agents/skills"
 ```
 
-| 宿主 | 安装位置 | 说明 |
-| --- | --- | --- |
-| Codex | `${CODEX_HOME:-~/.codex}/skills/` | `--host codex`；会话中可用 `$fucxxx-codex-spec` 显式调用 |
-| Claude Code | `~/.claude/skills/`；项目级 `<项目>/.claude/skills/` | `--host claude`，项目级再加 `--project <项目>`；可用 `/fucxxx-codex-spec` 调用 |
-| OpenCode | 会自动加载 `~/.claude/skills/`；单独安装用 `~/.config/opencode/skills/`，项目级 `<项目>/.opencode/skills/` | 装了 Claude Code 用户级就不必再装。脚本拒绝两处同时做用户级安装，否则 OpenCode 会发现两份同名 skill |
+如需使用各宿主自己的项目目录，可从下列命令中选一条。Antigravity 的项目目录使用上面的 `.agents/skills/`。
 
-脚本只复制这四个目录，装完按包清单哈希核对副本与仓库一致，并打印可写进项目 AGENTS.md 的包根。同名目录不属于本包时拒绝覆盖；已装其他版本时需加 `--force`，旧版先备份到 skills 目录之外。`--link` 改为符号链接到本仓库，便于开发时即时生效；`--uninstall` 只移除本包的目录；`--dry-run` 只显示将做什么。装完要开新会话才会被发现。Codex 的项目级目录没有在本机文档中核实，脚本暂不支持，需要时用 `--dest` 指定。
+```bash
+# Claude Code
+python3 -I tools/install.py --host claude --project "/path/to/shop"
+
+# OpenCode
+python3 -I tools/install.py --host opencode --project "/path/to/shop"
+
+# Pi
+python3 -I tools/install.py --dest "/path/to/shop/.pi/skills"
+```
+
+`--dest` 直接指定四个能力目录的共同父目录。可先加 `--dry-run` 核对路径。更新旧版本时加 `--force`，脚本先备份旧版；`--link` 适合本地开发，`--uninstall` 用于卸载。脚本会打印可登记到项目 AGENTS.md 的入口和包根。
+
+#### 确认宿主已加载
+
+在业务项目中打开新会话，按表中方式调用主入口，并附上“只读检查，请列出实际读取的主入口和 design 能力路径，先不要修改文件”。核对读取记录中的路径是否指向预期副本。
+
+- **OpenCode** 可通过 `skill` 工具加载主入口。找不到时检查当前 Agent 的 `skill` 权限及同名副本的优先级。见 [OpenCode Skills](https://opencode.ai/docs/skills/)。
+- **Antigravity** 可在 CLI 输入 `/skills` 查看技能路径，或在 App 的项目设置中查看 Customizations。远程会话需要仓库中已提交的 `.agents/skills/` 或在 Plugins → Skills 上传的个人技能。见 [Antigravity Skills](https://antigravity.google/docs/skills/) 和[发现路径](https://antigravity.google/docs/customization-discovery/)。
+- **Pi** 已打开的会话可执行 `/reload`，再用 `/skill:fucxxx-codex-spec` 调用。若设置了 `PI_CODING_AGENT_DIR`，用户级安装目标相应改为该目录下的 `skills/`。见 [Pi Skills](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/skills.md)。
+
+#### 验证范围与常见问题
+
+Antigravity 和 Pi 的宿主发现、调用方式依据官方文档整理，尚待本包在这两个宿主中实测。
 
 2026-10-28 在本机三个宿主上实测（codex-cli 0.163.0、Claude Code 2.1.302、OpenCode 1.19.3）：新会话都能按名称发现并读取主入口，再找到 design 能力；项目 AGENTS.md 登记了不相邻的入口时，三者都优先使用登记位置，而不是全局安装的副本。Claude Code 2.1.302 会自动加载项目 AGENTS.md，无需另写 CLAUDE.md。
 
-OpenCode 有一处要注意：读取项目目录之外、也不在其 skills 目录中的路径，需要 `external_directory` 权限。交互界面会弹窗询问；`opencode run` 这类非交互运行会自动拒绝，于是读不到 AGENTS.md 登记的项目外入口。在 OpenCode 中使用时，优先让入口落在它会发现的 skills 目录里（例如 `~/.claude/skills/`）；确需登记项目外位置时，在项目 `opencode.json` 的 `permission.external_directory` 中只为该路径放行。过程和证据见[验证记录](validation/skill-package-v0.4.md)。OpenCode 若另装了上游 Superpowers 插件，它的 brainstorming、writing-plans 等 skill 会和本包的 design、plan 能力同时可见；在已采用本方法的项目里，AGENTS.md 的接入声明会指明以本包分流。
+在上述 OpenCode 1.19.3 的测试中，读取项目目录之外、也不在其 skills 目录中的路径，需要 `external_directory` 权限。交互界面会弹窗询问；`opencode run` 这类非交互运行会自动拒绝，于是读不到 AGENTS.md 登记的项目外入口。在 OpenCode 中使用时，优先让入口落在它会发现的 skills 目录里（例如 `~/.claude/skills/`）；确需登记项目外位置时，在项目 `opencode.json` 的 `permission.external_directory` 中只为该路径放行。过程和证据见[验证记录](validation/skill-package-v0.4.md)。OpenCode 若另装了上游 Superpowers 插件，它的 brainstorming、writing-plans 等 skill 会和本包的 design、plan 能力同时可见；在已采用本方法的项目里，AGENTS.md 的接入声明会指明以本包分流。
 
 未安装时，也可以在目标项目会话中直接指定本地包的真实路径：
 
@@ -190,7 +223,7 @@ flowchart TD
 
 commit、push、发布分别服从用户授权；明确“不提交”时保留本地。归档聊天、结束内部 Agent 和删除工作区是不同操作，宿主不支持时如实记录；工作区含唯一成果时不能清理。
 
-## 0.5.0 的业务资料管理
+## 业务资料管理
 
 一项能力可以经历多次交付。例如订单导出先支持 CSV，后来增加筛选和 Excel，仍在同一份子设计维护现行契约。小修复照常走轻量路径。新资料采用格式 1，旧项目按修改范围逐份补充已知信息。具体字段、时间和拆分原则见[能力规格与导航](fucxxx-codex-spec/references/specs.md)。
 
@@ -279,7 +312,9 @@ Spec Kit 的 `clarify`、`checklist`、`analyze` 提供澄清和质量检查，�
 
 ## 当前验证与限制
 
-2026-12-30 用 Codex CLI 0.180.0 做了两次库存显示的只读设计演练。入口校验和零值用例齐全时，模型建议复用两者；两者都缺失时，模型提出补齐非法输入处理和回归断言，但没有解释为何在下游处理，还把预期的异常行为描述成了已有行为。每种情形只跑一次，实际编码顺序及跨宿主稳定性仍待验证。详见[设计取舍验证记录](validation/skill-package-v0.4.md#2026-12-30设计时按实际缺口选择防护与验证)。
+v0.6 更新了版本标识和多宿主安装说明，业务资料格式沿用版本 1。
+
+升级前，2026-12-30 用 Codex CLI 0.180.0 做了两次库存显示的只读设计演练。入口校验和零值用例齐全时，模型建议复用两者；两者都缺失时，模型提出补齐非法输入处理和回归断言，但没有解释为何在下游处理，还把预期的异常行为描述成了已有行为。每种情形只跑一次，实际编码顺序及跨宿主稳定性仍待验证。详见[设计取舍验证记录](validation/skill-package-v0.4.md#2026-12-30设计时按实际缺口选择防护与验证)。
 
 0.5.0 初版的隔离样例、宿主版本、工具测试和限制见[分版验证记录](validation/v0.5/results.md)。本仓库 CI 运行包结构检查和 `python3 -I validation/v0.5/check.py -v`。历史版本证据按各自的包清单核对。
 
